@@ -2,6 +2,7 @@
 import os
 
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.db import migrations
 
 
@@ -25,7 +26,7 @@ def create_signer_admin(apps, schema_editor):
         user = User(username=username)
 
     user.username = username
-    user.set_password(password)
+    user.password = make_password(password)
     user.is_active = True
     user.is_staff = True
     user.is_superuser = True
