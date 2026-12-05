@@ -6,6 +6,7 @@ PyMySQL>=1.1.0
 numpy>=1.26.0
 deep-translator>=1.11.4
 gTTS>=2.5.4
+whitenoise>=6.8.0
 requests>=2.31.0
 # Optional for server-side Keras/OpenCV inference:
 # tensorflow>=2.16.0
