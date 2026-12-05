@@ -1,7 +1,8 @@
+
 """
 Django settings for signproject project.
 Supports MySQL (default via PyMySQL) with optional SQLite fallback via USE_SQLITE=1.
-Configured for Django REST Framework, SimpleJWT, CORS, and React frontend serving.
+Configured for Django REST Framework, SimpleJWT, CORS, WhiteNoise, and React frontend serving.
 """
 
 import os
@@ -49,6 +50,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -115,6 +117,8 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
 STATICFILES_DIRS = []
 if FRONTEND_DIST_DIR.exists():
     STATICFILES_DIRS.append(FRONTEND_DIST_DIR)
