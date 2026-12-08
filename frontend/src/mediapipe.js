@@ -1,3 +1,4 @@
+
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 
 export const HAND_CONNECTIONS = [
@@ -9,48 +10,56 @@ export const HAND_CONNECTIONS = [
   [0, 17],
 ];
 
-const MEDIAPIPE_CDN_TASK =
+const MEDIAPIPE_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
-
-export async function resolveModelAssetPath() {
-  try {
-    const check = await fetch("/models/hand_landmarker.task", { method: "HEAD" });
-    if (check.ok) return "/models/hand_landmarker.task";
-  } catch {
-    // fall through to CDN
-  }
-  return MEDIAPIPE_CDN_TASK;
-}
 
 export async function createHandLandmarker() {
   const vision = await FilesetResolver.forVisionTasks("/static/wasm");
-  const modelAssetPath = await resolveModelAssetPath();
+
+  const options = {
+    runningMode: "VIDEO",
+    numHands: 2,
+    minHandDetectionConfidence: 0.5,
+    minHandPresenceConfidence: 0.5,
+    minTrackingConfidence: 0.5,
+  };
+
   try {
     return await HandLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath, delegate: "GPU" },
-      runningMode: "VIDEO",
-      numHands: 2,
+      ...options,
+      baseOptions: {
+        modelAssetPath: MEDIAPIPE_MODEL_URL,
+        delegate: "GPU",
+      },
     });
-  } catch {
+  } catch (gpuError) {
+    console.warn("MediaPipe GPU initialization failed. Trying CPU.", gpuError);
+
     return await HandLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath },
-      runningMode: "VIDEO",
-      numHands: 2,
+      ...options,
+      baseOptions: {
+        modelAssetPath: MEDIAPIPE_MODEL_URL,
+        delegate: "CPU",
+      },
     });
   }
 }
 
 export function drawHandSkeleton(canvas, hands) {
   if (!canvas) return;
+
   const ctx = canvas.getContext("2d");
   const w = canvas.width;
   const h = canvas.height;
+
   ctx.clearRect(0, 0, w, h);
 
   hands.forEach((hand) => {
     const pts = hand.points;
+
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#3b82f6";
+
     HAND_CONNECTIONS.forEach(([s, e]) => {
       if (s < pts.length && e < pts.length) {
         ctx.beginPath();
@@ -59,11 +68,13 @@ export function drawHandSkeleton(canvas, hands) {
         ctx.stroke();
       }
     });
+
     pts.forEach((p) => {
       ctx.fillStyle = "#10b981";
       ctx.beginPath();
       ctx.arc((1 - p.x) * w, p.y * h, 5, 0, Math.PI * 2);
       ctx.fill();
+
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -73,14 +84,18 @@ export function drawHandSkeleton(canvas, hands) {
 
 export function extractMirroredHands(results) {
   const handsPayload = [];
+
   if (results?.landmarks?.length) {
     results.landmarks.forEach((lmList, idx) => {
-      const side = results.handednesses?.[idx]?.[0]?.categoryName || "Right";
+      const side =
+        results.handednesses?.[idx]?.[0]?.categoryName || "Right";
+
       const mirroredPoints = lmList.map((pt) => ({
         x: Number((1 - pt.x).toFixed(4)),
         y: Number(pt.y.toFixed(4)),
         z: Number(pt.z.toFixed(4)),
       }));
+
       handsPayload.push({
         side,
         points: lmList.map((pt) => ({
@@ -92,5 +107,6 @@ export function extractMirroredHands(results) {
       });
     });
   }
+
   return handsPayload;
 }
